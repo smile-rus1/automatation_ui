@@ -1,0 +1,42 @@
+services:
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: saucedemo-tests
+
+    env_file:
+      - .env
+
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONPYCACHEPREFIX: /tmp/pycache
+
+    volumes:
+      - ./artifacts:/app/artifacts
+
+    init: true
+
+    shm_size: "1gb"
+
+    restart: "no"
+
+  report:
+    image: nginx:alpine
+
+    container_name: saucedemo-allure-report
+
+    profiles:
+      - report
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - ./artifacts:/usr/share/nginx/html:ro
+
+    restart: unless-stopped
+
