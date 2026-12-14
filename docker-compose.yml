@@ -1,6 +1,9 @@
 services:
 
   tests:
+    profiles:
+      - test
+
     build:
       context: .
       dockerfile: Dockerfile
@@ -8,7 +11,8 @@ services:
     container_name: saucedemo-tests
 
     env_file:
-      - .env
+      - path: .env
+        required: false
 
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
