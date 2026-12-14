@@ -12,22 +12,28 @@ on:
   workflow_dispatch:
 
   schedule:
-    - cron: "11 */3 * * *"
+    - cron: "17 */3 * * *"
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
   tests:
     name: Run Playwright Tests
     runs-on: ubuntu-latest
 
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Run tests
         env:
@@ -45,14 +51,55 @@ jobs:
             -e LOCKED_USER \
             tests
 
+      - name: Prepare Allure report for GitHub Pages
+        id: prepare_pages
+        if: always()
+        run: |
+          mkdir -p _site
+
+          REPORT_INDEX=$(find artifacts/runs \
+            -type f \
+            -path '*/allure-report/index.html' \
+            -print -quit 2>/dev/null || true)
+
+          if [ -z "$REPORT_INDEX" ]; then
+            echo "No Allure HTML report found."
+            echo "report_ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          REPORT_DIR="${REPORT_INDEX%/index.html}"
+
+          cp -a "$REPORT_DIR/." _site/
+
+          touch _site/.nojekyll
+
+          echo "Allure report prepared successfully."
+          echo "report_ready=true" >> "$GITHUB_OUTPUT"
+
       - name: Upload Allure artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: allure-report-${{ github.run_number }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload GitHub Pages artifact
+        if: always() && steps.prepare_pages.outputs.report_ready == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: >-
+          always() &&
+          steps.prepare_pages.outputs.report_ready == 'true' &&
+          github.ref == 'refs/heads/main' &&
+          github.event_name != 'pull_request'
+        uses: actions/deploy-pages@v4
 
       - name: Docker cleanup
         if: always()
