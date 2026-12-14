@@ -3,11 +3,11 @@ name: SauceDemo UI Tests
 on:
   push:
     branches:
-      - main
+      - master
 
   pull_request:
     branches:
-      - main
+      - master
 
   workflow_dispatch:
 
@@ -97,7 +97,7 @@ jobs:
         if: >-
           always() &&
           steps.prepare_pages.outputs.report_ready == 'true' &&
-          github.ref == 'refs/heads/main' &&
+          github.ref == 'refs/heads/master' &&
           github.event_name != 'pull_request'
         uses: actions/deploy-pages@v4
 
