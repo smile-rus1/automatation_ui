@@ -1,6 +1,7 @@
 services:
 
   tests:
+    image: saucedemo-tests:latest
     profiles:
       - test
 
