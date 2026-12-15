@@ -35,7 +35,7 @@ permissions:
 jobs:
   tests:
     env:
-      TEST_SUITE: ${{ github.event_name == 'schedule' && 'regression' || (github.event_name == 'workflow_dispatch' && inputs.test_suite) }}
+      TEST_SUITE: ${{ github.event_name == 'schedule' && 'regression' || (github.event_name == 'workflow_dispatch' && inputs.test_suite) || 'regression' }}
     name: Run Playwright Tests
     runs-on: ubuntu-latest
 
