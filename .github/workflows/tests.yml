@@ -10,9 +10,22 @@ on:
       - master
 
   workflow_dispatch:
+    inputs:
+      test_suite:
+        description: "Выбери набор тестов"
+        required: true
+        type: choice
+        default: regression
+        options:
+          - regression
+          - auth
+          - cart
+          - inventory
+          - all
+    
 
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "40 2 * * *"
 
 permissions:
   contents: read
@@ -21,6 +34,8 @@ permissions:
 
 jobs:
   tests:
+    env:
+      TEST_SUITE: ${{ github.event_name == 'schedule' && 'regression' || (github.event_name == 'workflow_dispatch' && inputs.test_suite) || 'smoke' }}
     name: Run Playwright Tests
     runs-on: ubuntu-latest
 
@@ -43,14 +58,23 @@ jobs:
           INCORRECT_PASSWORD: ${{ secrets.INCORRECT_PASSWORD }}
           LOCKED_USER: ${{ secrets.LOCKED_USER }}
         run: |
+          echo "Running test suite: $TEST_SUITE"
+      
+          ARGS=()
+      
+          if [ "$TEST_SUITE" != "all" ]; then
+            ARGS=(-m "$TEST_SUITE")
+          fi
+      
           docker compose run --build --rm \
             -e URL \
             -e LOGIN \
             -e PASSWORD \
             -e INCORRECT_PASSWORD \
             -e LOCKED_USER \
-            tests
+            tests "${ARGS[@]}"
 
+      
       - name: Prepare Allure report for GitHub Pages
         id: prepare_pages
         if: always()
