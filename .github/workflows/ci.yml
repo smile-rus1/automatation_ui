@@ -1,3 +1,4 @@
+
 name: SauceDemo UI Tests
 
 on:
@@ -22,7 +23,6 @@ on:
           - cart
           - inventory
           - all
-    
 
   schedule:
     - cron: "40 2 * * *"
@@ -36,6 +36,7 @@ jobs:
   tests:
     env:
       TEST_SUITE: ${{ github.event_name == 'schedule' && 'regression' || (github.event_name == 'workflow_dispatch' && inputs.test_suite) || 'regression' }}
+
     name: Run Playwright Tests
     runs-on: ubuntu-latest
 
@@ -50,6 +51,21 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      # использование докер Buildx для кеша
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # идет билд с докер-кешем
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: saucedemo-tests:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Run tests
         env:
           URL: ${{ vars.URL }}
@@ -59,14 +75,14 @@ jobs:
           LOCKED_USER: ${{ secrets.LOCKED_USER }}
         run: |
           echo "Running test suite: $TEST_SUITE"
-      
+
           ARGS=()
-      
+
           if [ "$TEST_SUITE" != "all" ]; then
             ARGS=(-m "$TEST_SUITE")
           fi
-      
-          docker compose run --build --rm \
+
+          docker compose run --rm \
             -e URL \
             -e LOGIN \
             -e PASSWORD \
@@ -74,7 +90,6 @@ jobs:
             -e LOCKED_USER \
             tests "${ARGS[@]}"
 
-      
       - name: Prepare Allure report for GitHub Pages
         id: prepare_pages
         if: always()
